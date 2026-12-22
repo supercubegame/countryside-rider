@@ -6,7 +6,7 @@
 ![Three.js](https://img.shields.io/badge/Three.js-0.160.0-black?style=for-the-badge&logo=threedotjs)
 ![Single File](https://img.shields.io/badge/单文件-index.html-102e2d?style=for-the-badge)
 
-![乡野骑行游戏截图：第一人称视角下的乡村公路、仪表盘与小地图](assets/screenshot.svg)
+![乡野骑行游戏截图：第三人称弯道骑行，风车、农田与远山](assets/curve.svg)
 
 ## ▶ 在线试玩
 
@@ -21,6 +21,14 @@
 - **双视角切换**：第一人称看车把与数字仪表，第三人称看完整车辆与骑行者。
 - **实时 HUD**：速度、电量、里程、训练进度与小地图。
 - **代码生成世界**：场景、车辆、人物与物理全部由代码生成，无外部模型素材。
+
+## 游戏截图
+
+| 自由骑行 · 第三人称 | 骑行训练 · 第一人称绕桩 |
+|---|---|
+| ![自由骑行第三人称视角](assets/free-ride.svg) | ![第一人称绕桩训练，绿色训练门与锥桶](assets/training-first-person.svg) |
+| **弯道骑行 · 07 关** | **开始界面** |
+| ![弯道骑行关卡](assets/curve.svg) | ![游戏开始界面](assets/start-screen.svg) |
 
 ## 训练路线
 
@@ -64,7 +72,7 @@
 .
 ├── index.html          # 游戏本体（场景、物理、HUD、输入）
 ├── assets/
-│   ├── screenshot.svg  # 游戏截图
+│   ├── curve.svg / free-ride.svg / training-first-person.svg / start-screen.svg  # 游戏截图
 │   └── favicon.svg     # 站点图标
 └── README.md
 ```
