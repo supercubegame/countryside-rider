@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,user-scalable=no">
+<title>乡野骑行 | 电动单车训练营</title>
+<meta name="description" content="乡野骑行 Countryside Rider：一款 Low-Poly 3D 电动单车互动游戏，包含 10 项骑行训练与自由探索模式，支持电脑键盘、鼠标和手机触控。">
+<meta name="theme-color" content="#102e2d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="乡野骑行 · 电动单车训练营">
+<meta property="og:description" content="在乡间公路、农田与村庄中学习骑行：双视角、10 项训练、自由探索。打开网页即可试玩。">
+<meta property="og:image" content="assets/cover.svg">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;background:#91cde5;
+ font-family:"Microsoft YaHei",system-ui,sans-serif;
+ color:white;user-select:none;
+}
+canvas{display:block;touch-action:none}
+#hud{
+ position:fixed;inset:0;pointer-events:none;
+}
+.glass{
+ background:rgba(17,36,39,.82);
+ border:1px solid rgba(255,255,255,.16);
+ backdrop-filter:blur(14px);
+ box-shadow:0 8px 28px #0002;
+ border-radius:19px;
+}
+#brand{
+ position:absolute;left:24px;top:24px;
+ display:flex;align-items:center;gap:12px;
+ padding:15px 21px;
+}
+.logo{
+ width:40px;height:40px;border-radius:13px;
+ display:grid;place-items:center;background:#b9f36b;
+ color:#19382a;font-size:25px;font-weight:900;
+}
+.title{font-size:17px;font-weight:800;letter-spacing:2px}
+.sub{font-size:10px;letter-spacing:2px;color:#acc6bc;margin-top:4px}
+#task{
+ position:absolute;left:24px;top:112px;
+ width:290px;padding:20px;
+}
+.eyebrow{
+ font-size:11px;letter-spacing:2px;
+ color:#b9f36b;font-weight:700;
+}
+#taskTitle{font-size:21px;font-weight:800;margin:9px 0}
+#taskDesc{
+ color:#d3e2df;font-size:13px;line-height:1.8;
+ min-height:48px;
+}
+.progress{
+ background:#ffffff20;height:6px;
+ overflow:hidden;border-radius:10px;margin-top:17px;
+}
+#progressFill{
+ background:#b9f36b;height:100%;width:0;
+ transition:width .5s;border-radius:10px;
+}
+#taskCount{
+ margin-top:10px;color:#b8d1c7;font-size:12px;
+ display:flex;justify-content:space-between;
+}
+#view{
+ position:absolute;right:24px;top:24px;
+ padding:13px 18px;font-size:13px;
+}
+kbd{
+ display:inline-block;
+ background:#ffffff1d;border:1px solid #ffffff30;
+ border-radius:5px;padding:3px 7px;
+ font-family:inherit;font-size:11px;
+ margin-right:4px;
+}
+#mapBox{
+ position:absolute;right:24px;top:86px;
+ padding:9px;border-radius:20px;
+}
+#map{width:161px;height:161px;border-radius:14px}
+#north{
+ position:absolute;top:12px;right:17px;
+ color:white;font-size:11px;font-weight:bold;
+}
+#speedBox{
+ position:absolute;bottom:24px;left:24px;
+ width:240px;padding:18px 22px;
+}
+#speedRow{
+ display:flex;align-items:baseline;gap:9px;
+}
+#speed{
+ font-size:64px;font-weight:800;line-height:1;
+ letter-spacing:-3px;font-variant-numeric:tabular-nums;
+}
+.unit{font-size:14px;color:#c3dcd2}
+#speedTrack{
+ height:5px;background:#ffffff20;
+ border-radius:8px;margin:15px 0;
+}
+#speedFill{
+ height:100%;width:0;background:#b9f36b;
+ border-radius:8px;transition:background .2s;
+}
+.stats{
+ display:flex;justify-content:space-between;
+ font-size:12px;color:#d8e6e0;
+}
+#battery{color:#b9f36b}
+#controls{
+ position:absolute;right:24px;bottom:24px;
+ padding:15px 19px;font-size:12px;
+ color:#dbe9e5;line-height:2.45;
+}
+#controls div{display:flex;gap:10px;justify-content:space-between}
+#cross{
+ position:absolute;left:50%;top:50%;
+ width:7px;height:7px;
+ transform:translate(-50%,-50%);
+ border-radius:50%;background:#fff;
+ box-shadow:0 1px 5px #0007;
+}
+#tip{
+ position:absolute;bottom:30px;left:50%;
+ transform:translateX(-50%);padding:12px 20px;
+ font-size:13px;white-space:nowrap;
+}
+#toast{
+ position:absolute;top:20%;left:50%;
+ transform:translate(-50%,-15px);
+ padding:14px 26px;
+ border-radius:13px;
+ color:#173928;background:#b9f36b;
+ font-size:16px;font-weight:bold;
+ opacity:0;transition:all .3s;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#start{
+ position:fixed;inset:0;z-index:10;
+ display:grid;place-items:center;
+ background:linear-gradient(90deg,#092b29a8,#0d342820);
+ backdrop-filter:blur(3px);
+}
+#card{
+ padding:38px;width:min(470px,92vw);
+ border-radius:28px;background:#102e2de8;
+ box-shadow:0 30px 90px #0004;
+ border:1px solid #ffffff26;
+}
+#card h1{
+ font-size:43px;margin:14px 0 3px;
+ letter-spacing:4px;
+}
+#card h2{
+ font-size:17px;color:#b9f36b;
+ font-weight:500;letter-spacing:4px;margin:0 0 25px;
+}
+#card p{color:#c0d4cc;line-height:1.9;font-size:14px}
+.tag{
+ display:inline-block;background:#ffffff13;
+ padding:7px 11px;border-radius:8px;
+ color:#cee5da;font-size:12px;
+ margin:0 4px 6px 0;
+}
+button{
+ cursor:pointer;border:none;font-family:inherit;
+ font-size:16px;font-weight:800;border-radius:14px;
+ padding:16px;
+}
+button:hover{filter:brightness(1.12)}
+#begin{background:#b9f36b;color:#183c27;flex:1}
+#free{background:#ffffff17;color:white;flex:1}
+.actions{display:flex;gap:12px;margin-top:25px}
+.small{
+ font-size:11px;color:#94b7ac;
+ text-align:center;margin-top:18px;
+}
+#mobile{display:none}
+@media(max-width:800px){
+ #brand{left:12px;top:12px;padding:9px 13px}
+ .logo{width:30px;height:30px;font-size:18px}
+ .title{font-size:13px}
+ .sub{font-size:8px}
+ #task{left:12px;top:78px;width:210px;padding:13px}
+ #taskTitle{font-size:16px}
+ #taskDesc{font-size:11px;min-height:30px}
+ #view{right:12px;top:12px;font-size:11px}
+ #mapBox{top:70px;right:12px}
+ #map{width:105px;height:105px}
+ #speedBox{width:170px;left:12px;bottom:110px;padding:12px}
+ #speed{font-size:42px}
+ .stats{font-size:10px}
+ #controls,#tip{display:none}
+}
+@media(pointer:coarse){
+ #mobile{
+  display:flex;position:fixed;bottom:18px;
+  left:12px;right:12px;justify-content:space-between;
+  pointer-events:none;
+ }
+ #mobile div{display:flex;gap:8px}
+ #mobile button{
+  border:1px solid #ffffff45;background:#173933b8;
+  color:white;pointer-events:auto;
+  width:58px;height:64px;font-size:20px;
+  touch-action:none;padding:0;
+ }
+ #mobile .gas{background:#8cdd58;color:#14351c}
+ #mobile .brake{background:#db7153}
+ #controls,#tip{display:none}
+ #speedBox{bottom:102px}
+}
+
+@media(max-width:800px) and (orientation:portrait){
+ #task{width:min(62vw,230px)}
+ #mapBox{display:none}
+ #view{top:78px}
+ #speedBox{bottom:104px;width:150px}
+ #card{padding:26px 22px;max-height:92vh;overflow:auto}
+ #card h1{font-size:34px}
+ .actions{flex-direction:column}
+}
+@media(pointer:coarse){
+ #mobile button{width:62px;height:68px;border-radius:16px;font-weight:800}
+}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div id="brand" class="glass">
+  <div class="logo">⚡</div>
+  <div>
+   <div class="title">乡野骑行</div>
+   <div class="sub">COUNTRYSIDE RIDER</div>
+  </div>
+ </div>
+
+ <div id="task" class="glass">
+  <div id="modeLabel" class="eyebrow">骑行训练 / TRAINING</div>
+  <div id="taskTitle">01 · 平稳起步</div>
+  <div id="taskDesc">按住 W 缓慢加速，穿过前方绿色训练门。</div>
+  <div class="progress"><div id="progressFill"></div></div>
+  <div id="taskCount">
+   <span id="count">0 / 10</span>
+   <span id="distance">目标 10 m</span>
+  </div>
+ </div>
+
+ <div id="view" class="glass">
+  <kbd>V</kbd> <span id="viewName">第三人称</span>
+ </div>
+
+ <div id="mapBox" class="glass">
+  <canvas id="map" width="322" height="322"></canvas>
+  <div id="north">N ↑</div>
+ </div>
+
+ <div id="cross"></div>
+ <div id="toast"></div>
+
+ <div id="speedBox" class="glass">
+  <div class="eyebrow" id="gear">D · 电动助力</div>
+  <div id="speedRow">
+   <span id="speed">0</span>
+   <span class="unit">km/h</span>
+  </div>
+  <div id="speedTrack"><div id="speedFill"></div></div>
+  <div class="stats">
+   <span id="battery">⚡ 100%</span>
+   <span id="mileage">0.00 km</span>
+  </div>
+ </div>
+
+ <div id="controls" class="glass">
+  <div><span><kbd>W</kbd><kbd>S</kbd></span><span>加速 / 减速</span></div>
+  <div><span><kbd>A</kbd><kbd>D</kbd></span><span>左右转向</span></div>
+  <div><span><kbd>Space</kbd></span><span>紧急刹车</span></div>
+  <div><span><kbd>V</kbd><kbd>C</kbd></span><span>视角 / 回正</span></div>
+  <div><span><kbd>R</kbd><kbd>T</kbd></span><span>重置 / 模式</span></div>
+ </div>
+
+ <div id="tip" class="glass">
+  移动鼠标观察四周 · ESC 释放鼠标
+ </div>
+</div>
+
+<div id="mobile">
+ <div>
+  <button data-key="KeyA">◀</button>
+  <button data-key="KeyD">▶</button>
+  <button id="mobileView">视角</button>
+ </div>
+ <div>
+  <button class="brake" data-key="Space">刹车</button>
+  <button class="gas" data-key="KeyW">加速</button>
+ </div>
+</div>
+
+<div id="start">
+ <div id="card">
+  <div class="eyebrow">LOW POLY · 3D RIDING SIMULATOR</div>
+  <h1>乡野骑行</h1>
+  <h2>电动单车骑行训练营</h2>
+  <p>
+   阳光、微风、远山与田野。<br>
+   戴好头盔，从村口出发，在乡间道路上学习骑行，
+   或者自由探索这片宁静的乡村。
+  </p>
+  <div>
+   <span class="tag">双视角切换</span>
+   <span class="tag">自由观察</span>
+   <span class="tag">驾驶训练</span>
+   <span class="tag">开放地图</span>
+  </div>
+  <div class="actions">
+   <button id="begin">开始训练 →</button>
+   <button id="free">自由骑行</button>
+  </div>
+  <div class="small">WASD 驾驶 · 鼠标观察 · V 切换视角</div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>');</script>
+<script>
+const $=id=>document.getElementById(id);
+const PI=Math.PI;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bd7ef);
+scene.fog=new THREE.Fog(0xbde3eb,55,165);
+
+const camera=new THREE.PerspectiveCamera(
+ 68,innerWidth/innerHeight,.035,350
+);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,powerPreference:"high-performance"
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xfff7dc,0x9cbd82,2.05));
+
+const sun=new THREE.DirectionalLight(0xffedbe,2.45);
+sun.position.set(42,72,30);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{
+ left:-65,right:65,top:65,bottom:-65,
+ near:.5,far:180
+});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias=-.00035;
+sun.shadow.normalBias=.025;
+scene.add(sun);
+scene.add(sun.target);
+
+const materials=new Map();
+
+function mat(color){
+ if(typeof color==="object")return color;
+ if(!materials.has(color)){
+  materials.set(color,new THREE.MeshStandardMaterial({
+   color,roughness:.88,flatShading:true
+  }));
+ }
+ return materials.get(color);
+}
+
+const unitBox=new THREE.BoxGeometry(1,1,1);
+const unitBall=new THREE.IcosahedronGeometry(1,0);
+
+function mesh(geo,color,x,y,z,parent=scene){
+ const m=new THREE.Mesh(geo,mat(color));
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+function box(x,y,z,w,h,d,c,parent=scene){
+ const m=mesh(unitBox,c,x,y,z,parent);
+ m.scale.set(w,h,d);
+ return m;
+}
+
+function ball(x,y,z,w,h,d,c,parent=scene){
+ const m=mesh(unitBall,c,x,y,z,parent);
+ m.scale.set(w,h,d);
+ return m;
+}
+
+function cylinder(x,y,z,rt,rb,h,c,n=8,parent=scene){
+ return mesh(
+  new THREE.CylinderGeometry(rt,rb,h,n),
+  c,x,y,z,parent
+ );
+}
+
+function rod(a,b,r,c,parent=scene){
+ const diff=b.clone().sub(a);
+ const p=a.clone().add(b).multiplyScalar(.5);
+ const m=cylinder(p.x,p.y,p.z,r,r,diff.length(),c,8,parent);
+ m.quaternion.setFromUnitVectors(V(0,1,0),diff.normalize());
+ return m;
+}
+
+function group(parent=scene){
+ const g=new THREE.Group();parent.add(g);return g;
+}
+
+let seed=4321;
+function rand(){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ return seed/4294967296;
+}
+function range(a,b){return a+rand()*(b-a)}
+function pick(a){return a[Math.floor(rand()*a.length)]}
+
+const obstacles=[];
+
+function obstacle(x,z,r){
+ obstacles.push({x,z,r});
+}
+
+// 地面和远山
+const ground=box(0,-.17,0,450,.32,450,0x91bd60);
+ground.castShadow=false;
+
+for(let i=0;i<48;i++){
+ const a=i/48*PI*2;
+ const r=range(128,171);
+ const h=range(15,45);
+ const mountain=cylinder(
+  Math.cos(a)*r,h*.5-3,Math.sin(a)*r,
+  range(1,6),range(20,43),h,
+  pick([0x7ca77c,0x7ea997,0x92b49b,0x76a588]),7
+ );
+ mountain.castShadow=false;
+}
+
+const clouds=[];
+for(let i=0;i<23;i++){
+ const g=group();
+ g.position.set(range(-120,120),range(24,47),range(-120,120));
+ for(let j=0;j<5;j++){
+  const cloud=ball(
+   j*2.7,range(-.5,.7),range(-1,1),
+   range(3,5),range(1.3,2.6),3,0xf8faf5,g
+  );
+  cloud.castShadow=false;
+ }
+ clouds.push(g);
+}
+
+// 乡村环形公路
+const roadPoints=[
+ [0,29],[0,14],[0,-9],[0,-27],
+ [5,-38],[17,-43],[33,-42],[44,-35],
+ [49,-22],[49,2],[49,22],[42,35],
+ [28,41],[12,40],[3,35]
+];
+
+const roadCurve=new THREE.CatmullRomCurve3(
+ roadPoints.map(p=>V(p[0],0,p[1])),true,"catmullrom",.5
+);
+
+const roadSamples=roadCurve.getSpacedPoints(360);
+
+function roadDistance(x,z){
+ let best=Infinity;
+ for(const p of roadSamples){
+  const dx=x-p.x,dz=z-p.z;
+  best=Math.min(best,dx*dx+dz*dz);
+ }
+ return Math.sqrt(best);
+}
+
+function roadStrip(offset,width,y,color){
+ const verts=[],indices=[];
+ const n=360;
+ for(let i=0;i<=n;i++){
+  const t=i/n;
+  const p=roadCurve.getPointAt(t);
+  const d=roadCurve.getTangentAt(t);
+  const normal=V(-d.z,0,d.x);
+  for(const side of [-1,1]){
+   const q=p.clone().addScaledVector(normal,offset+side*width/2);
+   verts.push(q.x,y,q.z);
+  }
+  if(i<n){
+   const a=i*2;
+   indices.push(a,a+1,a+2,a+2,a+1,a+3);
+  }
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+ geo.setIndex(indices);
+ geo.computeVertexNormals();
+ const material=new THREE.MeshStandardMaterial({
+  color,side:THREE.DoubleSide,roughness:1
+ });
+ const m=mesh(geo,material,0,0,0);
+ m.castShadow=false;
+}
+
+roadStrip(0,9,.006,0xcdbb94);
+roadStrip(0,7.8,.018,0x697378);
+roadStrip(-3.48,.11,.029,0xf7f1d8);
+roadStrip(3.48,.11,.029,0xf7f1d8);
+
+for(let i=0;i<40;i++){
+ const t=i/40;
+ const p=roadCurve.getPointAt(t);
+ const d=roadCurve.getTangentAt(t);
+ const line=box(p.x,.035,p.z,.105,.012,2.3,0xf5e7b5);
+ line.rotation.y=Math.atan2(d.x,d.z);
+ line.castShadow=false;
+}
+
+// 练习广场与支路
+box(-18,.003,23,29,.018,21,0x9a9c94).castShadow=false;
+box(-7,.008,23,16,.016,6,0x858b86).castShadow=false;
+box(24,.003,0,30,.018,23,0x95a19a).castShadow=false;
+box(8,.007,0,17,.015,6,0x858e87).castShadow=false;
+
+for(let i=0;i<5;i++){
+ box(-28+i*4,.025,28,.1,.015,5,0xecead7).castShadow=false;
+}
+
+// 农田
+function farm(x,z,w,d,base,crop){
+ box(x,.01,z,w,.04,d,base).castShadow=false;
+ const count=Math.floor(w/1.25);
+ for(let i=0;i<count;i++){
+  const xx=x-w/2+.6+i*1.25;
+  box(xx,.16,z,.53,.32,d-.4,crop).castShadow=false;
+ }
+}
+
+farm(-28,-18,27,37,0xac8956,0xc9b948);
+farm(-51,14,23,32,0x947344,0x7ca84a);
+farm(25,-23,23,18,0x9d784f,0xb4bf50);
+farm(77,-14,28,48,0xbd9858,0xe3bd57);
+farm(78,32,26,25,0x997549,0x7caa43);
+farm(20,67,52,24,0xab8354,0xd9bd58);
+
+// 树木
+function tree(x,z,s=1,type=0){
+ const g=group();
+ g.position.set(x,0,z);
+ cylinder(0,1.15*s,0,.18*s,.27*s,2.3*s,0x8b603b,6,g);
+
+ if(type===0){
+  const green=pick([0x4e934b,0x65a34d,0x569d58,0x78ae46]);
+  ball(0,2.9*s,0,1.48*s,1.6*s,1.4*s,green,g);
+  ball(.68*s,2.6*s,.3*s,.95*s,1.08*s,1*s,green,g);
+  ball(-.6*s,2.7*s,-.3*s,1*s,1.2*s,.94*s,green,g);
+ }else{
+  for(let j=0;j<3;j++){
+   cylinder(
+    0,(1.8+j*.75)*s,0,0,(1.35-j*.2)*s,
+    2.15*s,[0x347e54,0x43965b,0x63a458][j],7,g
+   );
+  }
+ }
+ obstacle(x,z,.32*s);
+}
+
+for(let i=0;i<170;i++){
+ const x=range(-96,107),z=range(-94,98);
+ if(roadDistance(x,z)<7)continue;
+ if(x>-62&&x<92&&z>-48&&z<50)continue;
+ tree(x,z,range(.7,1.6),rand()>.55?1:0);
+}
+
+[
+ [-7,12],[-8,-3],[-9,-29],[8,-34],
+ [8,12],[10,25],[15,32],[35,29],
+ [39,16],[40,-13],[57,-23],[57,3],
+ [56,21],[36,49],[-6,40],[-14,37],
+ [-40,34],[-36,7],[-10,-43]
+].forEach(p=>tree(p[0],p[1],range(.88,1.35)));
+
+// 房屋
+function house(x,z,w,d,color,roof,angle=0){
+ const g=group();
+ g.position.set(x,0,z);g.rotation.y=angle;
+
+ box(0,1.65,0,w,3.3,d,color,g);
+ box(0,.2,0,w+.25,.4,d+.25,0xb1a799,g);
+
+ const roofGeo=new THREE.BufferGeometry();
+ const a=w/2+.4,b=d/2+.45;
+ const points=[
+  -a,3.3,-b, a,3.3,-b, 0,5.3,-b,
+  -a,3.3,b, a,3.3,b, 0,5.3,b
+ ];
+ roofGeo.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+ roofGeo.setIndex([
+  0,1,2,3,5,4,
+  0,2,3,3,2,5,
+  1,4,2,4,5,2,
+  0,3,1,1,3,4
+ ]);
+ roofGeo.computeVertexNormals();
+ mesh(roofGeo,new THREE.MeshStandardMaterial({
+  color:roof,side:THREE.DoubleSide,flatShading:true
+ }),0,0,0,g);
+
+ box(0,1.12,d/2+.04,1.2,2.24,.12,0x765035,g);
+ box(.4,1.1,d/2+.12,.1,.1,.1,0xf2cb60,g);
+
+ for(const side of [-1,1]){
+  box(side*w*.29,1.85,d/2+.05,1.4,1.5,.12,0xf6ecd2,g);
+  box(side*w*.29,1.85,d/2+.12,1.15,1.24,.08,0x81bbca,g);
+  box(side*w*.29,1.85,d/2+.17,.075,1.26,.05,0xf5f1dc,g);
+
+  box(side*(w/2+.03),1.8,0,.1,1.3,1.5,0xa0d2dc,g);
+ }
+ box(w*.29,4.5,-.8,.75,2.2,.75,0x9b6c50,g);
+ obstacle(x,z,Math.max(w,d)*.65);
+}
+
+house(-19,42,7,6,0xf1d5a7,0xb95f42,.2);
+house(-31,43,8,7,0xf8e6c8,0x698598,-.2);
+house(-46,45,7,6,0xf3c990,0xae533c,.1);
+house(19,20,7,6,0xf4e1b6,0xb96946,-.16);
+house(30,20,7,5,0xf3e7ce,0x6e8f9e,.1);
+house(68,51,9,7,0xf3d3a4,0xb85e42);
+house(80,53,7,6,0xf3e5cb,0xae6546);
+
+// 木围栏
+function fence(x1,z1,x2,z2){
+ const dist=Math.hypot(x2-x1,z2-z1);
+ const n=Math.ceil(dist/2.5);
+ const angle=Math.atan2(x2-x1,z2-z1);
+ for(let i=0;i<=n;i++){
+  const t=i/n;
+  const x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;
+  box(x,.6,z,.15,1.2,.15,0xc9a477);
+  obstacle(x,z,.14);
+
+  if(i<n){
+   const mx=x+(x2-x1)/n/2;
+   const mz=z+(z2-z1)/n/2;
+   for(const h of [.4,.88]){
+    const rail=box(mx,h,mz,.1,.14,dist/n,0xd9b78a);
+    rail.rotation.y=angle;
+   }
+   obstacle(mx,mz,.14);
+  }
+ }
+}
+
+fence(-12,1,-12,-34);
+fence(-12,-34,-39,-34);
+fence(10,-34,35,-34);
+fence(57,-33,57,16);
+fence(10,49,47,49);
+fence(-34,34,-14,34);
+
+// 风车
+function windmill(x,z){
+ cylinder(x,4,z,1.4,2.1,8,0xf3e5bc,10);
+ cylinder(x,9,z,0,2.15,2.6,0xa6533c,10);
+ box(x,1.1,z+2,.95,2.2,.12,0x805a42);
+
+ const rotor=group();
+ rotor.position.set(x,7.5,z+2);
+ for(let i=0;i<4;i++){
+  const arm=group(rotor);
+  arm.rotation.z=i*PI/2;
+  box(0,2,0,.15,4,.16,0x826344,arm);
+  box(.36,2.7,0,.64,2.5,.1,0xfff4d4,arm);
+ }
+ ball(0,0,.1,.45,.45,.35,0x765238,rotor);
+ obstacle(x,z,2);
+ return rotor;
+}
+
+const rotor=windmill(-42,-8);
+const rotor2=windmill(72,-47);
+
+// 路边交通标志
+function sign(x,z,text){
+ cylinder(x,1.1,z,.045,.055,2.2,0x8d9995,8);
+ const cv=document.createElement("canvas");
+ cv.width=cv.height=256;
+ const ctx=cv.getContext("2d");
+
+ ctx.fillStyle="#ffffff";
+ ctx.beginPath();ctx.arc(128,128,118,0,PI*2);ctx.fill();
+ ctx.strokeStyle="#dd483b";ctx.lineWidth=22;ctx.stroke();
+ ctx.fillStyle="#263c41";
+ ctx.font="bold 108px Arial";
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(text,128,133);
+
+ const texture=new THREE.CanvasTexture(cv);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ const plate=mesh(
+  new THREE.CircleGeometry(.68,32),
+  new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}),
+  x,2.28,z
+ );
+ obstacle(x,z,.12);
+}
+
+sign(4.6,15,"15");
+sign(-4.7,-20,"10");
+
+// 训练锥桶
+function cone(x,z){
+ box(x,.055,z,.44,.1,.44,0xe96d24);
+ cylinder(x,.35,z,.045,.175,.6,0xff7428,10);
+ cylinder(x,.37,z,.103,.132,.13,0xfff5e1,10);
+ obstacle(x,z,.16);
+}
+
+for(const [x,z] of [
+ [-1.85,0],[1.85,-7],[-1.85,-14],
+ [1.85,-21],[-3,-26],[3,-26]
+])cone(x,z);
+
+for(let i=0;i<5;i++){
+ cone(-26+i*4,16);
+}
+
+// 草丛使用实例化，减少绘制开销
+const grass=new THREE.InstancedMesh(
+ new THREE.ConeGeometry(.12,.35,4),
+ mat(0x70a943),2200
+);
+const dummy=new THREE.Object3D();
+let grassCount=0;
+for(let i=0;i<2200;i++){
+ const x=range(-90,98),z=range(-85,88);
+ if(roadDistance(x,z)<5.1)continue;
+ if(x>-36&&x<41&&z>-37&&z<37)continue;
+ dummy.position.set(x,.13,z);
+ dummy.scale.setScalar(range(.5,1.5));
+ dummy.rotation.y=range(0,PI);
+ dummy.updateMatrix();
+ grass.setMatrixAt(grassCount++,dummy.matrix);
+}
+grass.count=grassCount;
+scene.add(grass);
+
+// ----------------------
+// 电动单车模型
+// ----------------------
+const bike=group();
+const body=group(bike);
+const rider=group(body);
+const frontAssembly=group(body);
+frontAssembly.position.set(0,0,-.65);
+
+const black=0x202b2b;
+const metal=0x738589;
+const mint=0x31b898;
+const cream=0xeee9d8;
+
+function wheel(parent,z){
+ const g=group(parent);
+ g.position.set(0,.34,z);
+
+ const tire=mesh(
+  new THREE.TorusGeometry(.285,.055,8,24),
+  0x1c2828,0,0,0,g
+ );
+ tire.rotation.y=PI/2;
+
+ const rim=mesh(
+  new THREE.TorusGeometry(.254,.015,5,24),
+  0xaebdba,0,0,0,g
+ );
+ rim.rotation.y=PI/2;
+
+ const hub=cylinder(0,0,0,.075,.075,.17,0x536568,12,g);
+ hub.rotation.z=PI/2;
+
+ for(let i=0;i<10;i++){
+  const a=i/10*PI*2;
+  rod(V(0,0,0),V(0,Math.sin(a)*.25,Math.cos(a)*.25),
+  .008,0xb2bdb9,g);
+ }
+ return g;
+}
+
+const rearWheel=wheel(body,.64);
+const frontWheel=wheel(frontAssembly,0);
+
+// 车架
+rod(V(0,.34,.64),V(0,.42,0),.052,mint,body);
+rod(V(0,.42,0),V(0,.93,.28),.063,mint,body);
+rod(V(0,.34,.64),V(0,.93,.28),.035,metal,body);
+rod(V(0,.42,.03),V(0,.57,-.41),.075,mint,body);
+rod(V(0,.57,-.41),V(0,.91,-.58),.071,mint,body);
+rod(V(0,.91,-.58),V(0,.93,.27),.035,mint,body);
+
+box(0,.53,-.06,.23,.23,.48,0x344b4d,body);
+box(0,.65,-.06,.18,.025,.37,0x68dbad,body);
+box(0,.99,.31,.32,.11,.46,black,body);
+box(0,.77,.67,.38,.07,.38,metal,body);
+box(0,.81,.78,.27,.08,.08,0xe74435,body);
+
+// 脚踏板
+box(.18,.37,.02,.15,.045,.23,black,body);
+box(-.18,.37,.02,.15,.045,.23,black,body);
+
+for(const s of [-1,1]){
+ rod(V(s*.085,.34,0),V(s*.085,.88,.055),.026,metal,frontAssembly);
+}
+
+rod(V(0,.77,.04),V(0,1.14,.03),.036,metal,frontAssembly);
+rod(V(-.38,1.14,.03),V(.38,1.14,.03),.027,black,frontAssembly);
+
+for(const s of [-1,1]){
+ rod(V(s*.25,1.14,.03),V(s*.405,1.14,.075),.04,0x2c3634,frontAssembly);
+ rod(V(s*.24,1.11,-.02),V(s*.38,1.09,-.035),.014,metal,frontAssembly);
+}
+
+// 车头灯
+box(0,.94,-.035,.22,.15,.15,0x354b4b,frontAssembly);
+box(0,.94,-.12,.18,.105,.025,0xfff3ba,frontAssembly);
+
+// 车把数字仪表
+const displayCanvas=document.createElement("canvas");
+displayCanvas.width=256;
+displayCanvas.height=128;
+const displayCtx=displayCanvas.getContext("2d");
+const displayTex=new THREE.CanvasTexture(displayCanvas);
+displayTex.colorSpace=THREE.SRGBColorSpace;
+
+box(0,1.16,.035,.26,.07,.15,0x172626,frontAssembly);
+
+const display=mesh(
+ new THREE.PlaneGeometry(.235,.117),
+ new THREE.MeshBasicMaterial({map:displayTex}),
+ 0,1.199,.04,frontAssembly
+);
+display.rotation.x=-PI/2+.32;
+
+// 骑行者
+box(0,1.31,.25,.47,.58,.32,0xeaa34a,rider);
+ball(0,1.65,.19,.205,.235,.21,0xe8b48b,rider);
+ball(0,1.81,.2,.25,.17,.255,0xf4eace,rider);
+box(0,1.76,.025,.32,.04,.23,0x2c4544,rider);
+box(0,1.33,.445,.39,.45,.15,0x3d666a,rider);
+
+for(const s of [-1,1]){
+ rod(V(s*.14,1.07,.28),V(s*.19,.73,-.04),.092,0x394e63,rider);
+ rod(V(s*.19,.73,-.04),V(s*.18,.44,.02),.075,0x394e63,rider);
+ box(s*.18,.43,-.015,.145,.105,.26,0xeee9d9,rider);
+
+ rod(V(s*.2,1.5,.2),V(s*.32,1.27,-.15),.073,0xeaa34a,rider);
+ rod(V(s*.32,1.27,-.15),V(s*.345,1.15,-.58),.057,0xe8b48b,rider);
+ ball(s*.345,1.15,-.58,.065,.065,.075,0x3d4945,rider);
+}
+
+// 第一人称手臂
+const fpArms=group(body);
+for(const s of [-1,1]){
+ rod(V(s*.29,1.12,-.05),V(s*.34,1.15,-.58),.048,0xe8b48b,fpArms);
+ rod(V(s*.29,1.12,-.05),V(s*.31,1.13,-.26),.061,0xeaa34a,fpArms);
+ ball(s*.34,1.15,-.58,.065,.062,.08,0x374845,fpArms);
+}
+fpArms.visible=false;
+
+// ----------------------
+// 教学关卡
+// ----------------------
+const lessons=[
+ {
+  x:0,z:14,title:"平稳起步",
+  desc:"按住 W 缓慢加速，穿过前方绿色训练门。"
+ },
+ {
+  x:0,z:5,title:"直线骑行",
+  desc:"保持车身稳定，使用 A / D 轻微调整方向。"
+ },
+ {
+  x:1.1,z:0,title:"初次绕桩",
+  desc:"向右轻轻转向，从锥桶右侧通过。"
+ },
+ {
+  x:-1.1,z:-7,title:"连续绕桩",
+  desc:"向左转向，避开右侧锥桶，保持低速。"
+ },
+ {
+  x:1.1,z:-14,title:"方向控制",
+  desc:"再次向右调整，注意车身与锥桶之间的距离。"
+ },
+ {
+  x:0,z:-25,title:"减速训练",
+  desc:"松开加速键，轻按空格，将速度降至 12 km/h 以下。",
+  max:12
+ },
+ {
+  x:5,z:-38,title:"弯道骑行",
+  desc:"观察右侧弯道，按 D 平稳通过弯道。"
+ },
+ {
+  x:21,z:-43,title:"出弯回正",
+  desc:"沿着道路行驶，出弯时逐渐回正车把。"
+ },
+ {
+  x:43,z:-35,title:"安全过弯",
+  desc:"减速观察前方道路，沿右侧弯道行驶。"
+ },
+ {
+  x:49,z:-19,title:"定点停车",
+  desc:"进入绿色停车区，按住空格完全停车并保持 1 秒。",
+  stop:true
+ }
+];
+
+let lesson=0;
+let training=true;
+let stopTimer=0;
+
+const gate=group();
+const gateMat=new THREE.MeshStandardMaterial({
+ color:0x7ff77c,emissive:0x21843b,
+ transparent:true,opacity:.86
+});
+const gateSurface=new THREE.MeshBasicMaterial({
+ color:0x83ff8b,transparent:true,opacity:.21,
+ side:THREE.DoubleSide,depthWrite:false
+});
+for(const s of [-1,1]){
+ box(s*2,1.43,0,.12,2.86,.12,gateMat,gate);
+}
+box(0,2.86,0,4.1,.13,.13,gateMat,gate);
+const gateFloor=box(0,.065,0,4,.025,2.6,gateSurface,gate);
+const marker=group(gate);
+const arrow=cylinder(0,0,0,.33,0,.57,0xb9ff65,4,marker);
+marker.position.y=3.55;
+
+function updateGate(){
+ if(!training||lesson>=lessons.length){
+  gate.visible=false;
+  return;
+ }
+ gate.visible=true;
+ const l=lessons[lesson];
+
+ gate.position.set(l.x,0,l.z);
+
+ let best=Infinity,idx=0;
+ roadSamples.forEach((p,i)=>{
+  const d=(p.x-l.x)**2+(p.z-l.z)**2;
+  if(d<best){best=d;idx=i;}
+ });
+
+ const tangent=roadCurve.getTangentAt(idx/360);
+ gate.rotation.y=Math.atan2(tangent.x,tangent.z);
+ gateFloor.scale.z=l.stop?5:2.6;
+}
+
+function updateTask(){
+ $("modeLabel").textContent=training?
+ "骑行训练 / TRAINING":"自由骑行 / FREE RIDE";
+
+ if(!training){
+  $("taskTitle").textContent="探索乡村";
+  $("taskDesc").textContent="自由探索公路、农田与村庄。按 T 返回骑行训练。";
+  $("count").textContent="自由模式";
+  $("distance").textContent="";
+  $("progressFill").style.width="100%";
+ }else if(lesson>=lessons.length){
+  $("taskTitle").textContent="训练完成！";
+  $("taskDesc").textContent="你已完成全部骑行练习。按 T 自由探索乡村。";
+  $("count").textContent="10 / 10";
+  $("distance").textContent="全部通过";
+  $("progressFill").style.width="100%";
+ }else{
+  const l=lessons[lesson];
+  $("taskTitle").textContent=
+   String(lesson+1).padStart(2,"0")+" · "+l.title;
+  $("taskDesc").textContent=l.desc;
+  $("count").textContent=lesson+" / "+lessons.length;
+  $("progressFill").style.width=lesson/lessons.length*100+"%";
+ }
+ updateGate();
+}
+
+let toastTimer;
+function notify(text){
+ $("toast").textContent=text;
+ $("toast").classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2300);
+}
+
+// ----------------------
+// 游戏状态与输入
+// ----------------------
+let playing=false;
+let firstPerson=false;
+let x=0,z=27,heading=0;
+let speed=0,steering=0,lean=0;
+let mileage=0;
+let lookYaw=0,lookPitch=0;
+let mouseGas=false,mouseBrake=false;
+let lastHit=-10;
+let elapsed=0;
+const keys={};
+
+function resetBike(){
+ if(training&&lesson>0&&lesson<lessons.length){
+  const prev=lessons[lesson-1],next=lessons[lesson];
+  x=prev.x;z=prev.z;
+  heading=Math.atan2(next.x-x,-(next.z-z));
+ }else{
+  x=0;z=27;heading=0;
+ }
+ speed=steering=lean=0;
+ stopTimer=0;
+ lookYaw=lookPitch=0;
+ cameraInitialized=false;
+ notify("车辆已重置");
+}
+
+function switchView(){
+ firstPerson=!firstPerson;
+ rider.visible=!firstPerson;
+ fpArms.visible=firstPerson;
+ lookYaw=lookPitch=0;
+ cameraInitialized=false;
+ camera.fov=firstPerson?79:65;
+ camera.updateProjectionMatrix();
+ $("viewName").textContent=firstPerson?"第一人称":"第三人称";
+ notify(firstPerson?"第一人称视角":"第三人称视角");
+}
+
+function switchMode(){
+ training=!training;
+ lesson=0;
+ stopTimer=0;
+ updateTask();
+ if(training)resetBike();
+ notify(training?"骑行教学模式":"自由骑行模式");
+}
+
+function startGame(mode){
+ training=mode;
+ playing=true;
+ $("start").style.display="none";
+ updateTask();
+ cameraInitialized=false;
+ lockMouse();
+ notify(training?"欢迎来到骑行训练营":"出发吧，自由探索乡村！");
+}
+
+function lockMouse(){
+ if(matchMedia("(pointer:coarse)").matches)return;
+ try{
+  const result=renderer.domElement.requestPointerLock?.();
+  if(result&&result.catch)result.catch(()=>{});
+ }catch(e){}
+}
+
+$("begin").onclick=()=>startGame(true);
+$("free").onclick=()=>startGame(false);
+$("mobileView").onclick=switchView;
+
+window.addEventListener("keydown",e=>{
+ if(!playing)return;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)){
+  e.preventDefault();
+ }
+ keys[e.code]=true;
+ if(e.repeat)return;
+ if(e.code==="KeyV")switchView();
+ if(e.code==="KeyC"){lookYaw=0;lookPitch=0;}
+ if(e.code==="KeyR")resetBike();
+ if(e.code==="KeyT")switchMode();
+});
+
+window.addEventListener("keyup",e=>keys[e.code]=false);
+
+function releaseInput(){
+ for(const k in keys)keys[k]=false;
+ mouseGas=mouseBrake=false;
+}
+window.addEventListener("blur",releaseInput);
+
+document.addEventListener("pointerlockchange",()=>{
+ const locked=document.pointerLockElement===renderer.domElement;
+ $("tip").textContent=locked?
+ "移动鼠标观察四周 · ESC 释放鼠标":
+ "点击画面捕获鼠标 · 也可以按住拖动观察";
+ if(!locked)releaseInput();
+});
+
+function look(dx,dy){
+ lookYaw+=dx*.003;
+ lookPitch=clamp(lookPitch-dy*.0025,-.68,.75);
+}
+
+let dragging=false;
+let lastX=0,lastY=0;
+const screen=renderer.domElement;
+
+screen.addEventListener("pointerdown",e=>{
+ if(!playing)return;
+
+ if(e.pointerType==="touch"){
+  dragging=true;
+  lastX=e.clientX;lastY=e.clientY;
+  screen.setPointerCapture(e.pointerId);
+  return;
+ }
+
+ if(document.pointerLockElement!==screen){
+  dragging=true;
+  lastX=e.clientX;lastY=e.clientY;
+  lockMouse();
+  return;
+ }
+ if(e.button===0)mouseGas=true;
+ if(e.button===2)mouseBrake=true;
+});
+
+window.addEventListener("pointerup",e=>{
+ dragging=false;
+ if(e.button===0)mouseGas=false;
+ if(e.button===2)mouseBrake=false;
+});
+
+window.addEventListener("pointercancel",()=>{
+ dragging=false;
+ releaseInput();
+});
+
+document.addEventListener("pointermove",e=>{
+ if(!playing)return;
+
+ if(document.pointerLockElement===screen){
+  look(e.movementX,e.movementY);
+ }else if(dragging){
+  look(e.clientX-lastX,e.clientY-lastY);
+  lastX=e.clientX;lastY=e.clientY;
+ }
+});
+
+screen.addEventListener("contextmenu",e=>e.preventDefault());
+
+document.querySelectorAll("[data-key]").forEach(btn=>{
+ const code=btn.dataset.key;
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  btn.setPointerCapture(e.pointerId);
+  keys[code]=true;
+ });
+ for(const ev of ["pointerup","pointercancel","lostpointercapture"]){
+  btn.addEventListener(ev,()=>keys[code]=false);
+ }
+});
+
+// ----------------------
+// 车辆动力学
+// ----------------------
+function physics(dt){
+ const gas=keys.KeyW||keys.ArrowUp||mouseGas;
+ const reverse=keys.KeyS||keys.ArrowDown;
+ const brake=keys.Space||mouseBrake;
+
+ let turn=
+  (keys.KeyD||keys.ArrowRight?1:0)-
+  (keys.KeyA||keys.ArrowLeft?1:0);
+
+ if(mouseGas&&turn===0){
+  const angle=Math.atan2(Math.sin(lookYaw),Math.cos(lookYaw));
+  turn=clamp(angle*1.7,-1,1);
+ }
+
+ steering+=(turn-steering)*(1-Math.exp(-8*dt));
+
+ const onRoad=roadDistance(x,z)<4.5;
+ const maxSpeed=onRoad?6.94:4.3;
+
+ if(brake){
+  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-7.5*dt);
+ }else if(gas){
+  if(speed<0)speed+=5.5*dt;
+  else speed+=2.7*(1-.45*Math.min(speed/maxSpeed,1))*dt;
+ }else if(reverse){
+  speed-=speed>0?4.5*dt:1.5*dt;
+ }else{
+  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-.74*dt);
+ }
+
+ if(speed>maxSpeed){
+  speed=Math.max(maxSpeed,speed-3.2*dt);
+ }
+ speed=clamp(speed,-2,6.94);
+
+ const yawRate=
+  steering*Math.min(Math.abs(speed)*.55,1.52)*Math.sign(speed);
+
+ heading+=yawRate*dt;
+
+ // 鼠标驾驶时保持观察方向稳定
+ if(mouseGas)lookYaw-=yawRate*dt;
+
+ lean+=(-steering*clamp(speed/7,0,1)*.29-lean)*
+ (1-Math.exp(-6*dt));
+
+ const oldX=x,oldZ=z;
+ x+=Math.sin(heading)*speed*dt;
+ z-=Math.cos(heading)*speed*dt;
+
+ let hit=false;
+ for(const o of obstacles){
+  const dx=x-o.x,dz=z-o.z;
+  const min=o.r+.38;
+  const dist=Math.hypot(dx,dz);
+  if(dist<min){
+   x=o.x+dx/(dist||1)*min;
+   z=o.z+dz/(dist||1)*min;
+   hit=true;
+  }
+ }
+
+ if(Math.abs(x)>100||Math.abs(z)>94){
+  x=clamp(x,-100,100);
+  z=clamp(z,-94,94);
+  hit=true;
+ }
+
+ if(hit){
+  speed*=.08;
+  if(elapsed-lastHit>2){
+   notify("注意障碍物，请减速！");
+   lastHit=elapsed;
+  }
+ }
+
+ mileage+=Math.hypot(x-oldX,z-oldZ);
+
+ bike.position.set(x,.025,z);
+ bike.rotation.y=-heading;
+ body.rotation.z=lean;
+ frontAssembly.rotation.y=-steering*.39;
+
+ rearWheel.rotation.x-=speed*dt/.34;
+ frontWheel.rotation.x-=speed*dt/.34;
+
+ if(training&&lesson<lessons.length){
+  const l=lessons[lesson];
+  const dist=Math.hypot(x-l.x,z-l.z);
+
+  $("distance").textContent="目标 "+Math.round(dist)+" m";
+
+  let passed=false;
+  if(l.stop){
+   if(dist<2.4&&Math.abs(speed)<.14){
+    stopTimer+=dt;
+    $("distance").textContent="停车 "+Math.min(100,Math.floor(stopTimer*100))+"%";
+    if(stopTimer>=1)passed=true;
+   }else stopTimer=0;
+  }else if(dist<(lesson>=2&&lesson<=4?1.45:2.1)){
+   if(l.max&&Math.abs(speed)*3.6>l.max){
+    $("distance").textContent="请减速！";
+   }else{
+    passed=true;
+   }
+  }
+
+  if(passed){
+   lesson++;
+   stopTimer=0;
+   notify(lesson===lessons.length?
+    "✓ 恭喜！全部训练已完成":"✓ 训练通过，继续前进");
+   updateTask();
+  }
+ }
+}
+
+// ----------------------
+// 相机系统
+// ----------------------
+let cameraInitialized=false;
+
+function updateCamera(dt){
+ if(!playing){
+  const a=elapsed*.09;
+  camera.position.set(
+   -5+Math.sin(a)*3,
+   2.65+Math.sin(a*.8)*.35,
+   32+Math.cos(a)*1.2
+  );
+  camera.lookAt(0,1.05,26);
+  return;
+ }
+
+ const angle=heading+lookYaw;
+
+ if(firstPerson){
+  const head=V(0,1.61,.17);
+  head.applyAxisAngle(V(0,0,1),lean*.35);
+  head.applyAxisAngle(V(0,1,0),-heading);
+  head.add(bike.position);
+
+  head.y+=Math.sin(elapsed*10)*Math.abs(speed)*.0018;
+  camera.position.copy(head);
+
+  const pitch=clamp(lookPitch-.19,-1.15,1.05);
+  const dir=V(
+   Math.sin(angle)*Math.cos(pitch),
+   Math.sin(pitch),
+   -Math.cos(angle)*Math.cos(pitch)
+  );
+  camera.lookAt(head.clone().add(dir));
+  camera.rotateZ(lean*.32);
+ }else{
+  const pitch=clamp(.31-lookPitch,.04,1.18);
+  const distance=5.3;
+  const target=V(x,1.03,z);
+
+  const desired=V(
+   x-Math.sin(angle)*Math.cos(pitch)*distance,
+   1.03+Math.sin(pitch)*distance,
+   z+Math.cos(angle)*Math.cos(pitch)*distance
+  );
+
+  if(!cameraInitialized)camera.position.copy(desired);
+  else camera.position.lerp(desired,1-Math.exp(-13*dt));
+
+  camera.lookAt(target);
+ }
+
+ cameraInitialized=true;
+}
+
+// ----------------------
+// 仪表盘与小地图
+// ----------------------
+const mapCtx=$("map").getContext("2d");
+
+function drawMap(){
+ const ctx=mapCtx;
+ const size=322;
+ ctx.clearRect(0,0,size,size);
+ ctx.fillStyle="#739765";
+ ctx.fillRect(0,0,size,size);
+
+ ctx.save();
+ ctx.translate(161,161);
+ ctx.scale(2.6,2.6);
+ ctx.translate(-x,-z);
+
+ ctx.fillStyle="#afaa64";
+ ctx.fillRect(-41,-36,27,37);
+ ctx.fillRect(12,-32,24,18);
+ ctx.fillRect(63,-38,28,48);
+
+ ctx.strokeStyle="#465e55";
+ ctx.lineWidth=8.5;
+ ctx.beginPath();
+ for(let i=0;i<roadSamples.length;i++){
+  const p=roadSamples[i];
+  if(i===0)ctx.moveTo(p.x,p.z);
+  else ctx.lineTo(p.x,p.z);
+ }
+ ctx.stroke();
+
+ ctx.strokeStyle="#dad5b8";
+ ctx.lineWidth=6;
+ ctx.stroke();
+
+ ctx.fillStyle="#a27053";
+ for(const p of [[19,20],[30,20],[-19,42],[-31,43],[-46,45]]){
+  ctx.fillRect(p[0]-3,p[1]-2.5,6,5);
+ }
+
+ if(training&&lesson<lessons.length){
+  const l=lessons[lesson];
+  ctx.fillStyle="#baff62";
+  ctx.beginPath();ctx.arc(l.x,l.z,3.4,0,PI*2);ctx.fill();
+  ctx.strokeStyle="#295c34";ctx.lineWidth=.8;ctx.stroke();
+ }
+ ctx.restore();
+
+ ctx.save();
+ ctx.translate(161,161);
+ ctx.rotate(heading);
+ ctx.beginPath();
+ ctx.moveTo(0,-17);ctx.lineTo(-11,12);
+ ctx.lineTo(0,7);ctx.lineTo(11,12);
+ ctx.closePath();
+ ctx.fillStyle="#ffffff";ctx.fill();
+ ctx.strokeStyle="#193d38";ctx.lineWidth=3;ctx.stroke();
+ ctx.restore();
+}
+
+let hudTime=0;
+
+function updateHUD(){
+ const kph=Math.round(Math.abs(speed)*3.6);
+ $("speed").textContent=kph;
+ $("speedFill").style.width=kph/25*100+"%";
+ $("speedFill").style.background=kph>20?"#ffd078":"#b9f36b";
+ $("gear").textContent=speed<-.1?"R · 倒车":
+ (keys.Space||mouseBrake)?"BRAKE · 刹车":"D · 电动助力";
+
+ $("battery").textContent="⚡ "+Math.max(0,Math.floor(100-mileage/400))+"%";
+ $("mileage").textContent=(mileage/1000).toFixed(2)+" km";
+
+ displayCtx.fillStyle="#0b2528";
+ displayCtx.fillRect(0,0,256,128);
+ displayCtx.fillStyle="#8bf8d7";
+ displayCtx.font="bold 78px Arial";
+ displayCtx.textAlign="center";
+ displayCtx.fillText(String(kph).padStart(2,"0"),99,86);
+ displayCtx.font="21px Arial";
+ displayCtx.fillText("km/h",202,83);
+ displayCtx.fillStyle="#b9f36b";
+ displayCtx.fillRect(20,104,210,7);
+ displayTex.needsUpdate=true;
+
+ drawMap();
+}
+
+// 初始状态
+bike.position.set(x,.025,z);
+updateTask();
+updateHUD();
+
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ elapsed+=dt;
+
+ if(playing)physics(dt);
+
+ rotor.rotation.z+=dt*.52;
+ rotor2.rotation.z+=dt*.42;
+ marker.position.y=3.55+Math.sin(elapsed*3)*.19;
+ marker.rotation.y+=dt*1.5;
+
+ for(const c of clouds){
+  c.position.x+=dt*.45;
+  if(c.position.x>150)c.position.x=-150;
+ }
+
+ // 阴影区域跟随骑行者
+ sun.position.set(x+42,72,z+30);
+ sun.target.position.set(x,0,z);
+
+ updateCamera(dt);
+
+ hudTime+=dt;
+ if(hudTime>.09){
+  updateHUD();
+  hudTime=0;
+ }
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
